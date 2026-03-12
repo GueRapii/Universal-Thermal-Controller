@@ -1,0 +1,45 @@
+#!/system/bin/sh
+echo "Content-type: text/plain"
+echo ""
+
+case "$QUERY_STRING" in
+    *action=engine_off*)
+        stop thermal-engine; stop thermald; stop vendor.thermal-engine; stop vendor.thermald
+        echo "Thermal Engine Stopped"
+        ;;
+    *action=engine_on*)
+        start thermal-engine; start thermald; start vendor.thermal-engine; start vendor.thermald
+        echo "Thermal Engine Started"
+        ;;
+    *action=core_off*)
+        [ -f /sys/module/msm_thermal/core_control/enabled ] && echo 0 > /sys/module/msm_thermal/core_control/enabled
+        echo "Core Control Disabled"
+        ;;
+    *action=core_on*)
+        [ -f /sys/module/msm_thermal/core_control/enabled ] && echo 1 > /sys/module/msm_thermal/core_control/enabled
+        echo "Core Control Enabled"
+        ;;
+    *action=zones_off*)
+        for z in /sys/class/thermal/thermal_zone*; do [ -f "$z/mode" ] && echo "disabled" > "$z/mode"; done
+        echo "All Zones Disabled"
+        ;;
+    *action=zones_on*)
+        for z in /sys/class/thermal/thermal_zone*; do [ -f "$z/mode" ] && echo "enabled" > "$z/mode"; done
+        echo "All Zones Enabled"
+        ;;
+    *action=all_off*)
+        stop thermal-engine; stop thermald; stop vendor.thermal-engine; stop vendor.thermald
+        [ -f /sys/module/msm_thermal/core_control/enabled ] && echo 0 > /sys/module/msm_thermal/core_control/enabled
+        for z in /sys/class/thermal/thermal_zone*; do [ -f "$z/mode" ] && echo "disabled" > "$z/mode"; done
+        echo "Everything Disabled"
+        ;;
+    *action=all_on*)
+        start thermal-engine; start thermald; start vendor.thermal-engine; start vendor.thermald
+        [ -f /sys/module/msm_thermal/core_control/enabled ] && echo 1 > /sys/module/msm_thermal/core_control/enabled
+        for z in /sys/class/thermal/thermal_zone*; do [ -f "$z/mode" ] && echo "enabled" > "$z/mode"; done
+        echo "Everything Enabled"
+        ;;
+    *)
+        echo "Unknown Action"
+        ;;
+esac

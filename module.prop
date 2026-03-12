@@ -1,0 +1,6 @@
+id=disablethermalgeneric
+name=Universal Thermal Controller
+version=v1.0
+versionCode=1.0
+author=@GueRapii on telegram [t.me/randommodules]
+description=Advanced Magisk/KernelSU module to bypass system throttling and gain granular control over hardware thermal engines via a real-time web dashboard. Access UI at http://localhost:8080.

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Thermal Control</title>
+    <style>
+        :root { --bg: #0f172a; --card: #1e293b; --accent: #38bdf8; --text: #f1f5f9; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { width: 100%; max-width: 400px; }
+        h2 { font-weight: 300; letter-spacing: 1px; margin-bottom: 30px; color: var(--accent); text-align: center; }
+        
+        .card { 
+            background: var(--card); padding: 20px; border-radius: 16px; margin-bottom: 15px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 1px solid rgba(255,255,255,0.05);
+        }
+        .card.master { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 1px solid var(--accent); margin-top: 20px; }
+        .label { font-size: 0.95rem; font-weight: 500; }
+        .sub-label { font-size: 0.75rem; color: #94a3b8; display: block; }
+
+        /* Switch Styling */
+        .switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { 
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; 
+            background-color: #334155; transition: .4s; border-radius: 34px; 
+        }
+        .slider:before { 
+            position: absolute; content: ""; height: 18px; width: 18px; left: 4px; bottom: 4px; 
+            background-color: white; transition: .4s; border-radius: 50%; 
+        }
+        input:checked + .slider { background-color: var(--accent); }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        #status { 
+            margin-top: 20px; font-size: 0.8rem; text-align: center; color: var(--accent); 
+            background: rgba(56, 189, 248, 0.1); padding: 10px; border-radius: 8px; min-height: 20px;
+        }
+
+        /* Sensor List Styling */
+        .sensor-section { width: 100%; margin-top: 30px; }
+        .sensor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .sensor-item { 
+            background: rgba(255,255,255,0.03); padding: 10px; border-radius: 8px; 
+            display: flex; justify-content: space-between; font-size: 0.75rem; border: 1px solid rgba(255,255,255,0.05);
+        }
+        .temp-val { color: var(--accent); font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Thermal Control</h2>
+        
+        <div class="card">
+            <div>
+                <span class="label">Thermal Engine</span>
+                <span class="sub-label">Qualcomm / Vendor Service</span>
+            </div>
+            <label class="switch">
+                <input type="checkbox" id="engine_toggle" onchange="toggleAction('engine', this)">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="card">
+            <div>
+                <span class="label">Core Control</span>
+                <span class="sub-label">Kernel Level Limitation</span>
+            </div>
+            <label class="switch">
+                <input type="checkbox" id="core_toggle" onchange="toggleAction('core', this)">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="card">
+            <div>
+                <span class="label">Thermal Zones</span>
+                <span class="sub-label">Sensor Monitoring Mode</span>
+            </div>
+            <label class="switch">
+                <input type="checkbox" id="zones_toggle" onchange="toggleAction('zones', this)">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="card">
+            <div>
+                <span class="label">Battery & VDD</span>
+                <span class="sub-label">BCL & Voltage Restriction</span>
+            </div>
+            <label class="switch">
+                <input type="checkbox" id="bcl_toggle" onchange="toggleAction('bcl', this)">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="card">
+            <div>
+                <span class="label">Thermal Notifications</span>
+                <span class="sub-label">Show temp for disabled sensors [EXPERIMENTAL]</span>
+            </div>
+            <label class="switch">
+                <input type="checkbox" id="notify_toggle" onchange="toggleAction('notify', this)">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="card master">
+            <div>
+                <span class="label" style="color: var(--accent);">Master Switch</span>
+                <span class="sub-label">Toggle All (Performance Mode)</span>
+            </div>
+            <label class="switch">
+                <input type="checkbox" id="all_toggle" onchange="toggleAction('all', this)">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div id="status">Ready</div>
+
+        <div class="sensor-section">
+            <h3 style="font-size: 0.9rem; font-weight: 400; color: #94a3b8;">Live Temperature Sensors</h3>
+            <div id="sensor-grid" class="sensor-grid"></div>
+        </div>
+    </div>
+
+    <script>
+        function toggleAction(type, el) {
+            let state;
+            if (type === 'notify') {
+                state = el.checked ? 'on' : 'off';
+            } else {
+                state = el.checked ? 'off' : 'on';
+            }
+            
+            const action = type + '_' + state;
+            document.getElementById('status').innerText = "Processing: " + action;
+            
+            fetch('/cgi-bin/control?action=' + action)
+                .then(response => response.text())
+                .then(data => {
+                    document.getElementById('status').innerText = data;
+                    if (type === 'all') {
+                        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                            if (cb.id !== 'notify_toggle') cb.checked = el.checked;
+                        });
+                    }
+                });
+        }
+
+        function updateSensors() {
+            fetch('/cgi-bin/control?action=get_sensors')
+                .then(response => response.json())
+                .then(data => {
+                    const grid = document.getElementById('sensor-grid');
+                    grid.innerHTML = data.map(s => `
+                        <div class="sensor-item">
+                            <span>${s.n}</span>
+                            <span class="temp-val">${Math.round(s.t / 1000)}°C</span>
+                        </div>
+                    `).join('');
+                })
+                .catch(err => console.error("Sensor error:", err));
+        }
+
+        setInterval(updateSensors, 3000);
+        updateSensors();
+    </script>
+</body>
+</html>

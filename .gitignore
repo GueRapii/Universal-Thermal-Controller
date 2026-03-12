@@ -1,0 +1,7 @@
+# Temporary and backup files
+*.bak
+*.swp
+*~
+.DS_Store
+# Build artifacts
+*.zip
