@@ -4,7 +4,7 @@
 ![KernelSU](https://img.shields.io/badge/Compatibility-KernelSU%20%2F%20Magisk-blue?style=flat-square)
 ![License](https://img.shields.io/badge/License-GPL--3.0-orange?style=flat-square)
 
-A Magisk/KernelSU Module designed to bypass system throttling and provide granular control over hardware thermal engines via a real-time web dashboard.
+A Magisk/KernelSU Module designed to act as a **Universal Disable Thermal** solution. It allows you to bypass system throttling and provides granular control over hardware thermal engines via a real-time web dashboard.
 
 ---
 
